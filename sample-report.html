@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample Kubernetes cluster check report | Ammar Suhail</title>
+<meta name="description" content="A sample Kubernetes cluster check report with a made-up shop: findings, evidence, fixes and what was not checked.">
+<link rel="canonical" href="https://syedammarsuhail.github.io/sample-report.html"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="sample"><strong>Sample report.</strong> The shop, the names and all numbers are made up. This is not a real client.</p>
+<header><div class="wrap"><strong><a href="./">Ammar Suhail</a></strong><nav aria-label="Main"><a href="./#services">Services</a><a href="./#contact">Contact</a></nav></div></header>
+<main>
+<section style="border:0"><div class="wrap"><h1>Cluster check: Example Shop</h1><p>One cluster on AWS (EKS), 6 nodes, 23 pods in 4 namespaces. Checked with read-only access.</p>
+<h2>In short</h2><p>The shop runs, but two problems can hurt customers this month: checkout restarts many times a day, and the database has no backup. Fix those first. After that, you can probably run on 3 nodes instead of 6.</p></div></section>
+<section><div class="wrap"><h2>Findings</h2><div class="scroll"><table><thead><tr><th scope="col">Level</th><th scope="col">What I saw</th><th scope="col">Why it matters</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><td><b class="high">1. High</b></td><td><code>checkout</code> restarted 14 times in 24 hours. The reason is always <code>OOMKilled</code>: it reaches its 256 MiB limit.</td><td>Payments fail for a few seconds at every restart.</td><td>Set the limit to 512 MiB, watch it for a week, and add an alert for restarts.</td></tr>
+<tr><td><b class="high">2. High</b></td><td>The Postgres volume has no snapshot and there is no database dump job.</td><td>A deleted disk means all orders are lost.</td><td>Daily snapshots, kept for 14 days. Restore one into a test namespace to prove it.</td></tr>
+<tr><td><b class="medium">3. Medium</b></td><td>Pods reserve 19 CPU cores but use 3.1 on average and 5.4 at the busiest hour.</td><td>You pay for about 3 nodes that mostly wait.</td><td>Lower the requests one app at a time, then let the autoscaler remove nodes.</td></tr>
+<tr><td><b class="medium">4. Medium</b></td><td>The CI service account has <code>cluster-admin</code>.</td><td>Anyone who can edit the pipeline can delete the cluster's content.</td><td>A role limited to the <code>shop</code> and <code>staging</code> namespaces.</td></tr>
+<tr><td><b class="low">5. Low</b></td><td>All alerts go to one mailbox, which nobody has opened for weeks.</td><td>Customers find night problems before you do.</td><td>Keep five alerts and send them to the team chat.</td></tr>
+</tbody></table></div></div></section>
+<section><div class="wrap"><h2>What to do, in this order</h2><ol class="steps"><li><strong>Today: snapshots for the database</strong>About 1 hour, no downtime.</li><li><strong>This week: memory limit for checkout</strong>About 1 hour. One rolling restart.</li><li><strong>This week: smaller rights for CI</strong>About 2 hours. Test it on staging first.</li><li><strong>This month: requests and node count</strong>Half a day of work, spread over two weeks, so that you can go back at each step.</li><li><strong>This month: five useful alerts</strong>About 2 hours.</li></ol></div></section>
+<section><div class="wrap"><h2>How I checked finding 1</h2><pre>kubectl get pods -n shop
+NAME                        READY   STATUS    RESTARTS
+checkout-6c9f7d5b8-x2kqp    1/1     Running   14 (38m ago)
+
+kubectl describe pod checkout-6c9f7d5b8-x2kqp -n shop
+    Last State:  Terminated
+      Reason:    OOMKilled
+      Exit Code: 137</pre><p>A real report shows the evidence for every finding, so your team can check it.</p></div></section>
+<section><div class="wrap"><h2>What I did not check</h2><p>The application code, the AWS bill outside this cluster, and how the shop behaves under heavy load. I did not read any secrets, and I changed nothing.</p><h2>Remove my access</h2><pre>kubectl delete clusterrolebinding ammar-read-only</pre></div></section>
+<section class="noprint"><div class="wrap"><h2>Want one for your cluster?</h2><div class="row"><a class="button main" href="./#contact">Ask for a check</a></div></div></section>
+</main>
+<footer><div class="wrap">Ammar Suhail, Toronto</div></footer>
+</body>
+</html>

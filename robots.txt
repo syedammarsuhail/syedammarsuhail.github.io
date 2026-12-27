@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://syedammarsuhail.github.io/sitemap.xml
